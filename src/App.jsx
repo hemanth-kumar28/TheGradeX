@@ -135,11 +135,10 @@ const WhatIsGradeX = forwardRef((props, ref) => {
 
 const LiveDemo = forwardRef((props, ref) => {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [processingResult, setProcessingResult] = useState(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [animationDirection, setAnimationDirection] = useState('forward');
   const [stepsVisible, setStepsVisible] = useState(true);
-  const [cursorKey, setCursorKey] = useState(0); // Add key to force cursor re-render
+  const [cursorKey, setCursorKey] = useState(0);
   
   // Form states
   const [subjectName, setSubjectName] = useState('');
@@ -154,6 +153,8 @@ const LiveDemo = forwardRef((props, ref) => {
   // UI states
   const [currentStep, setCurrentStep] = useState(1);
   const [confirmed, setConfirmed] = useState(false);
+  const [processingComplete, setProcessingComplete] = useState(false);
+  const [processingResult, setProcessingResult] = useState(null);
 
   const handleFileUpload = (event, fileType) => {
     const file = event.target.files[0];
@@ -178,32 +179,47 @@ const LiveDemo = forwardRef((props, ref) => {
 
   const handleProcessFile = () => {
     setIsProcessing(true);
-    
-    // Force cursor re-render to prevent freezing
     setCursorKey(prev => prev + 1);
     
     // Simulate processing
     setTimeout(() => {
-      setIsProcessing(false);
-      setProcessingResult({
+      const result = {
         score: Math.floor(Math.random() * 30) + 70,
-        feedback: "Good analysis of the with clear examples. Consider adding more supporting evidence for your main arguments.",
+        feedback: "Good analysis of the topic with clear examples. Consider adding more supporting evidence for your main arguments.",
         timeSpent: `${Math.floor(Math.random() * 5) + 2} seconds`,
         studentName: studentName,
-        subject: subjectName
-      });
+        subject: subjectName,
+        detailedScores: {
+          content: Math.floor(Math.random() * 20) + 75,
+          structure: Math.floor(Math.random() * 20) + 75,
+          grammar: Math.floor(Math.random() * 20) + 75,
+          creativity: Math.floor(Math.random() * 20) + 75,
+          research: Math.floor(Math.random() * 20) + 75
+        },
+        strengths: [
+          "Clear thesis statement",
+          "Well-organized paragraphs",
+          "Good use of examples"
+        ],
+        improvements: [
+          "Add more citations",
+          "Strengthen conclusion",
+          "Expand on counterarguments"
+        ]
+      };
       
-      // Hide steps after processing is complete
+      setProcessingResult(result);
+      setIsProcessing(false);
+      setProcessingComplete(true);
+      
+      // Navigate to results section after processing
       setTimeout(() => {
-        setStepsVisible(false);
-        // Force cursor re-render again when steps are hidden
-        setCursorKey(prev => prev + 1);
-      }, 1000);
+        props.onNavigateToResults(result);
+      }, 1500);
     }, 3000);
   };
 
   const handleReset = () => {
-    // Force cursor re-render before reset
     setCursorKey(prev => prev + 1);
     
     setSubjectName('');
@@ -211,13 +227,14 @@ const LiveDemo = forwardRef((props, ref) => {
     setStudentName('');
     setRubricFile(null);
     setQuestionPaperFile(null);
+    setAnswerSheetFile(null);
     setProcessingResult(null);
     setConfirmed(false);
     setIsProcessing(false);
     setCurrentStep(1);
-    setStepsVisible(true); // Show steps again when resetting
+    setStepsVisible(true);
+    setProcessingComplete(false);
     
-    // Force cursor re-render after reset
     setTimeout(() => {
       setCursorKey(prev => prev + 1);
     }, 100);
@@ -508,7 +525,7 @@ const LiveDemo = forwardRef((props, ref) => {
         
         {currentStep === 6 && (
           <>
-            {!isProcessing && !processingResult && (
+            {!isProcessing && !processingComplete && (
               <>
                 <h3>Start Processing</h3>
                 <p>Click below to begin AI analysis</p>
@@ -534,47 +551,12 @@ const LiveDemo = forwardRef((props, ref) => {
               </>
             )}
             
-            {processingResult && (
+            {processingComplete && (
               <>
-                <h3>Processing Complete</h3>
-                <div className="processing-result animated-result">
-                  <div className="result-header">
-                    <div className="result-student">
-                      <span className="result-label">Student</span>
-                      <span className="result-value">{processingResult.studentName}</span>
-                    </div>
-                    <div className="result-subject">
-                      <span className="result-label">Subject</span>
-                      <span className="result-value">{processingResult.subject}</span>
-                    </div>
-                  </div>
-                  
-                  <div className="result-score">
-                    <span className="score-label">Score</span>
-                    <span className="score-value">{processingResult.score}/100</span>
-                    <div className="score-bar">
-                      <div className="score-fill" style={{width: `${processingResult.score}%`}}></div>
-                    </div>
-                  </div>
-                  
-                  <div className="result-feedback">
-                    <span className="feedback-label">Feedback</span>
-                    <p>{processingResult.feedback}</p>
-                  </div>
-                  
-                  <div className="result-time">
-                    <span className="time-label">Processing Time</span>
-                    <span>{processingResult.timeSpent}</span>
-                  </div>
-                  
-                  <div className="result-actions">
-                    <button className="reset-trigger cursor-target bounce-hover" onClick={handleReset}>
-                      Process Another Document
-                    </button>
-                    <button className="download-trigger cursor-target bounce-hover">
-                      Download Report
-                    </button>
-                  </div>
+                <h3>Processing Complete!</h3>
+                <div className="processing-complete-animation">
+                  <div className="success-icon">✓</div>
+                  <p>Navigating to results...</p>
                 </div>
               </>
             )}
@@ -667,33 +649,209 @@ const LiveDemo = forwardRef((props, ref) => {
   );
 });
 
+const Results = forwardRef((props, ref) => {
+  const [animationComplete, setAnimationComplete] = useState(false);
+  const [cursorKey, setCursorKey] = useState(0);
+
+  useEffect(() => {
+    setTimeout(() => {
+      setAnimationComplete(true);
+    }, 500);
+  }, []);
+
+  const handleBackToDemo = () => {
+    props.onBackToDemo();
+  };
+
+  const handleDownloadReport = () => {
+    // Simulate download
+    const link = document.createElement('a');
+    link.download = `grade-report-${props.result.studentName}.pdf`;
+    link.click();
+  };
+
+  const getScoreColor = (score) => {
+    if (score >= 90) return '#4CAF50';
+    if (score >= 80) return '#8BC34A';
+    if (score >= 70) return '#FFC107';
+    if (score >= 60) return '#FF9800';
+    return '#F44336';
+  };
+
+  const getGrade = (score) => {
+    if (score >= 90) return 'A+';
+    if (score >= 85) return 'A';
+    if (score >= 80) return 'A-';
+    if (score >= 75) return 'B+';
+    if (score >= 70) return 'B';
+    if (score >= 65) return 'B-';
+    if (score >= 60) return 'C+';
+    if (score >= 55) return 'C';
+    return 'F';
+  };
+
+  return (
+    <section id="results" className="section results" ref={ref}>
+      <div className="results-background">
+        <Aurora 
+          colorStops={["#4CAF50", "#8BC34A", "#FFC107"]}
+          amplitude={1.2}
+          blend={0.3}
+          speed={0.3}
+        />
+      </div>
+      
+      <div className="results-content">
+        <div className="results-header">
+          <TextType 
+            text={["Evaluation Results", "AI Analysis Complete"]}
+            typingSpeed={50}
+            pauseDuration={2000}
+            showCursor={false}
+            className="results-title"
+          />
+        </div>
+        
+        <div className="results-main">
+          {/* Score Overview */}
+          <div className={`score-overview ${animationComplete ? 'animate-in' : ''}`}>
+            <div className="score-circle">
+              <div className="score-value" style={{color: getScoreColor(props.result.score)}}>
+                {props.result.score}
+              </div>
+              <div className="score-grade" style={{color: getScoreColor(props.result.score)}}>
+                {getGrade(props.result.score)}
+              </div>
+              <div className="score-label">Overall Score</div>
+            </div>
+            
+            <div className="score-details">
+              <div className="detail-item">
+                <span className="detail-label">Student:</span>
+                <span className="detail-value">{props.result.studentName}</span>
+              </div>
+              <div className="detail-item">
+                <span className="detail-label">Subject:</span>
+                <span className="detail-value">{props.result.subject}</span>
+              </div>
+              <div className="detail-item">
+                <span className="detail-label">Processing Time:</span>
+                <span className="detail-value">{props.result.timeSpent}</span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Detailed Scores */}
+          <div className={`detailed-scores ${animationComplete ? 'animate-in' : ''}`} style={{animationDelay: '0.2s'}}>
+            <h3>Detailed Breakdown</h3>
+            <div className="scores-grid">
+              {Object.entries(props.result.detailedScores).map(([category, score], index) => (
+                <div key={category} className="score-item" style={{animationDelay: `${0.3 + index * 0.1}s`}}>
+                  <div className="score-category">
+                    <span className="category-icon">
+                      {category === 'content' && '📝'}
+                      {category === 'structure' && '🏗️'}
+                      {category === 'grammar' && '✏️'}
+                      {category === 'creativity' && '💡'}
+                      {category === 'research' && '🔍'}
+                    </span>
+                    <span className="category-name">{category.charAt(0).toUpperCase() + category.slice(1)}</span>
+                  </div>
+                  <div className="score-bar-container">
+                    <div className="score-bar">
+                      <div 
+                        className="score-fill" 
+                        style={{width: `${score}%`, backgroundColor: getScoreColor(score)}}
+                      ></div>
+                    </div>
+                    <span className="score-percentage">{score}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          {/* Feedback Section */}
+          <div className={`feedback-section ${animationComplete ? 'animate-in' : ''}`} style={{animationDelay: '0.5s'}}>
+            <div className="feedback-columns">
+              <div className="feedback-column strengths">
+                <h3>
+                  <span className="feedback-icon">✨</span>
+                  Strengths
+                </h3>
+                <ul>
+                  {props.result.strengths.map((strength, index) => (
+                    <li key={index} className="feedback-item" style={{animationDelay: `${0.6 + index * 0.1}s`}}>
+                      <span className="feedback-bullet">✓</span>
+                      {strength}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              
+              <div className="feedback-column improvements">
+                <h3>
+                  <span className="feedback-icon">🎯</span>
+                  Areas for Improvement
+                </h3>
+                <ul>
+                  {props.result.improvements.map((improvement, index) => (
+                    <li key={index} className="feedback-item" style={{animationDelay: `${0.6 + index * 0.1}s`}}>
+                      <span className="feedback-bullet">→</span>
+                      {improvement}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            
+            <div className={`overall-feedback ${animationComplete ? 'animate-in' : ''}`} style={{animationDelay: '0.8s'}}>
+              <h3>Overall Feedback</h3>
+              <p>{props.result.feedback}</p>
+            </div>
+          </div>
+          
+          {/* Action Buttons */}
+          <div className={`results-actions ${animationComplete ? 'animate-in' : ''}`} style={{animationDelay: '1s'}}>
+            <button className="action-button primary cursor-target" onClick={handleDownloadReport}>
+              <span className="button-icon">📥</span>
+              Download Report
+            </button>
+            <button className="action-button secondary cursor-target" onClick={handleBackToDemo}>
+              <span className="button-icon">🔄</span>
+              Evaluate Another
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+});
+
 function App() {
   const [currentSection, setCurrentSection] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
-  const [cursorKey, setCursorKey] = useState(0); // Global cursor key for forcing re-renders
+  const [cursorKey, setCursorKey] = useState(0);
+  const [resultsData, setResultsData] = useState(null);
   const heroRef = useRef(null);
   const whatIsRef = useRef(null);
   const demoRef = useRef(null);
+  const resultsRef = useRef(null);
   const scrollTimeoutRef = useRef(null);
-  const sectionsRef = useRef([heroRef, whatIsRef, demoRef]);
+  const sectionsRef = useRef([heroRef, whatIsRef, demoRef, resultsRef]);
 
-  // Navigate to a specific section
   const navigateToSection = (sectionIndex) => {
-    // Always allow navigation, but prevent rapid successive calls
     if (scrollTimeoutRef.current) {
       clearTimeout(scrollTimeoutRef.current);
     }
     
     setIsScrolling(true);
     setCurrentSection(sectionIndex);
-    
-    // Force cursor re-render when changing sections
     setCursorKey(prev => prev + 1);
     
     const targetSection = sectionsRef.current[sectionIndex]?.current;
     
     if (targetSection) {
-      // Use scrollIntoView with smooth behavior and block set to 'start'
       targetSection.scrollIntoView({ 
         behavior: 'smooth', 
         block: 'start',
@@ -701,14 +859,22 @@ function App() {
       });
     }
     
-    // Re-enable scrolling after a shorter delay
     scrollTimeoutRef.current = setTimeout(() => {
       setIsScrolling(false);
       scrollTimeoutRef.current = null;
-    }, 1000); // Increased timeout to ensure smooth transition completes
+    }, 1000);
   };
 
-  // Handle intersection observer for automatic section detection
+  const handleNavigateToResults = (result) => {
+    setResultsData(result);
+    navigateToSection(3);
+  };
+
+  const handleBackToDemo = () => {
+    setResultsData(null);
+    navigateToSection(2);
+  };
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -719,19 +885,17 @@ function App() {
             );
             if (sectionIndex !== -1 && sectionIndex !== currentSection) {
               setCurrentSection(sectionIndex);
-              // Force cursor re-render when section changes automatically
               setCursorKey(prev => prev + 1);
             }
           }
         });
       },
       {
-        threshold: 0.5, // Trigger when 50% of the section is visible
+        threshold: 0.5,
         rootMargin: '0px'
       }
     );
 
-    // Observe all sections
     sectionsRef.current.forEach((ref) => {
       if (ref.current) {
         observer.observe(ref.current);
@@ -748,33 +912,27 @@ function App() {
   }, [currentSection, isScrolling]);
 
   useEffect(() => {
-    // Handle wheel scroll
     const handleWheel = (e) => {
-      // Allow normal scrolling in the demo section
-      if (currentSection === 2) return;
+      if (currentSection === 2 || currentSection === 3) return;
       
       e.preventDefault();
       
-      // Calculate direction
       const direction = e.deltaY > 0 ? 1 : -1;
-      const nextSection = Math.max(0, Math.min(2, currentSection + direction));
+      const nextSection = Math.max(0, Math.min(3, currentSection + direction));
       
-      // Only navigate if we're actually changing sections
       if (nextSection !== currentSection) {
         navigateToSection(nextSection);
       }
     };
 
-    // Handle keyboard navigation
     const handleKeyDown = (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        // Allow normal scrolling in the demo section
-        if (currentSection === 2) return;
+        if (currentSection === 2 || currentSection === 3) return;
         
         e.preventDefault();
         
         const direction = e.key === 'ArrowDown' ? 1 : -1;
-        const nextSection = Math.max(0, Math.min(2, currentSection + direction));
+        const nextSection = Math.max(0, Math.min(3, currentSection + direction));
         
         if (nextSection !== currentSection) {
           navigateToSection(nextSection);
@@ -782,7 +940,6 @@ function App() {
       }
     };
 
-    // Handle touch navigation
     let touchStartY = 0;
     
     const handleTouchStart = (e) => {
@@ -790,15 +947,14 @@ function App() {
     };
     
     const handleTouchEnd = (e) => {
-      // Allow normal scrolling in the demo section
-      if (currentSection === 2) return;
+      if (currentSection === 2 || currentSection === 3) return;
       
       const touchEndY = e.changedTouches[0].clientY;
       const diff = touchStartY - touchEndY;
       
       if (Math.abs(diff) > 50) {
         const direction = diff > 0 ? 1 : -1;
-        const nextSection = Math.max(0, Math.min(2, currentSection + direction));
+        const nextSection = Math.max(0, Math.min(3, currentSection + direction));
         
         if (nextSection !== currentSection) {
           navigateToSection(nextSection);
@@ -806,13 +962,11 @@ function App() {
       }
     };
 
-    // Add event listeners
     window.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('touchstart', handleTouchStart);
     window.addEventListener('touchend', handleTouchEnd);
 
-    // Cleanup
     return () => {
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('keydown', handleKeyDown);
@@ -823,15 +977,15 @@ function App() {
         clearTimeout(scrollTimeoutRef.current);
       }
     };
-  }, [currentSection]); // Only depend on currentSection
+  }, [currentSection]);
 
   return (
     <div className="app">
       <Hero ref={heroRef} />
       <WhatIsGradeX ref={whatIsRef} />
-      <LiveDemo ref={demoRef} />
+      <LiveDemo ref={demoRef} onNavigateToResults={handleNavigateToResults} />
+      {resultsData && <Results ref={resultsRef} result={resultsData} onBackToDemo={handleBackToDemo} />}
       
-      {/* Single global TargetCursor instance */}
       <TargetCursor 
         key={cursorKey}
         spinDuration={2}
